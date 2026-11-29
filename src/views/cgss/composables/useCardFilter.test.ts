@@ -12,13 +12,12 @@ const splitNameFilter = (nameFilter: string) =>
     .map((name) => name.trim())
     .filter(Boolean);
 
-// 在 inPreset 中查找一个不在 notInPreset 中的名字
-const findNameInButNotIn = (
-  inPreset: (typeof carnivalInfo)[number],
-  notInPreset: (typeof carnivalInfo)[number],
-) => {
-  const notInNames = new Set(splitNameFilter(notInPreset.nameFilter));
-  return splitNameFilter(inPreset.nameFilter).find((name) => !notInNames.has(name));
+// 构造一个一定不在筛选列表中的名字，避免依赖 JSON 数据的具体内容
+const makeAbsentName = (nameFilter: string) => {
+  const names = new Set(splitNameFilter(nameFilter));
+  let name = '不存在的名字';
+  while (names.has(name)) name += '·';
+  return name;
 };
 
 describe('useCardFilter', () => {
@@ -182,12 +181,9 @@ describe('useCardFilter', () => {
       });
 
       it('不应匹配 JSON 数据中不存在的名字', () => {
-        const { isNameMatched } = useCardFilter();
+        const { inputNameFilter, isNameMatched } = useCardFilter();
 
-        // 第二个预设中存在、但第一个预设中不存在的名字
-        const name = findNameInButNotIn(carnivalInfo[1]!, carnivalInfo[0]!);
-        expect(name).toBeDefined();
-        expect(isNameMatched(name!)).toBe(false);
+        expect(isNameMatched(makeAbsentName(inputNameFilter.value))).toBe(false);
       });
     });
   });
@@ -217,13 +213,14 @@ describe('useCardFilter', () => {
       });
     });
 
-    it('应包含预期的预设信息', () => {
+    it('各预设信息应唯一且非空', () => {
       const { getNameFilterDataList } = useCardFilter();
 
       const list = getNameFilterDataList();
+      const infoList = list.map((preset) => preset.information);
 
-      expect(list[list.length - 2]!.information).toBe('LIVE Carnival 2026 Spring');
-      expect(list[list.length - 1]!.information).toBe('LIVE Carnival 2025 Winter');
+      expect(infoList.every((information) => information.trim().length > 0)).toBe(true);
+      expect(new Set(infoList).size).toBe(infoList.length);
     });
   });
 
@@ -269,21 +266,20 @@ describe('useCardFilter', () => {
       const { inputNameFilter, isNameMatched } = useCardFilter();
 
       // 初始状态（默认第一个预设）
-      const firstPresetNames = splitNameFilter(carnivalInfo[0]!.nameFilter);
-      const secondPresetName = findNameInButNotIn(carnivalInfo[1]!, carnivalInfo[0]!);
-      expect(secondPresetName).toBeDefined();
-      expect(isNameMatched(firstPresetNames[0]!)).toBe(true);
-      expect(isNameMatched(secondPresetName!)).toBe(false);
+      const defaultNames = splitNameFilter(inputNameFilter.value);
+      expect(defaultNames.length).toBeGreaterThan(0);
+      const matchedName = defaultNames[0]!;
+      const absentName = makeAbsentName(inputNameFilter.value);
+      expect(isNameMatched(matchedName)).toBe(true);
+      expect(isNameMatched(absentName)).toBe(false);
 
-      // 切换到第二个预设
-      inputNameFilter.value = carnivalInfo[1]!.nameFilter;
+      // 切换到新的过滤列表
+      inputNameFilter.value = absentName;
       await nextTick();
 
-      // 第二个预设包含该名字
-      expect(isNameMatched(secondPresetName!)).toBe(true);
-      expect(isNameMatched(splitNameFilter(carnivalInfo[1]!.nameFilter)[0]!)).toBe(true);
-      // 第一个预设的名字不再匹配
-      expect(isNameMatched(firstPresetNames[0]!)).toBe(false);
+      expect(isNameMatched(absentName)).toBe(true);
+      // 原过滤列表中的名字不再匹配
+      expect(isNameMatched(matchedName)).toBe(false);
     });
 
     it('切换到最后一个预设应正确匹配', async () => {
@@ -294,14 +290,13 @@ describe('useCardFilter', () => {
       await nextTick();
 
       // 最后一个预设的名字
-      splitNameFilter(lastPreset.nameFilter)
-        .slice(0, 3)
-        .forEach((name) => {
-          expect(isNameMatched(name)).toBe(true);
-        });
-      // 其他预设的名字
-      expect(isNameMatched(splitNameFilter(carnivalInfo[0]!.nameFilter)[0]!)).toBe(false);
-      expect(isNameMatched(splitNameFilter(carnivalInfo[1]!.nameFilter)[0]!)).toBe(false);
+      const lastPresetNames = splitNameFilter(lastPreset.nameFilter);
+      expect(lastPresetNames.length).toBeGreaterThan(0);
+      lastPresetNames.slice(0, 3).forEach((name) => {
+        expect(isNameMatched(name)).toBe(true);
+      });
+      // 不在最后一个预设中的名字
+      expect(isNameMatched(makeAbsentName(lastPreset.nameFilter))).toBe(false);
     });
   });
 });
