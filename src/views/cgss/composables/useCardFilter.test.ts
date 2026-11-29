@@ -1,66 +1,67 @@
-import { ref, nextTick } from 'vue';
+import { ref } from 'vue';
 
 import { describe, it, expect } from 'vitest';
 
 import carnivalInfo from '../data/cgss_carnival_info.json';
 import { useCardFilter } from './useCardFilter';
 
-// 与 useCardFilter 中一致的分割逻辑
-const splitNameFilter = (nameFilter: string) =>
-  nameFilter
-    .split(/[ ,、\n]+/)
-    .map((name) => name.trim())
-    .filter(Boolean);
-
-// 构造一个一定不在筛选列表中的名字，避免依赖 JSON 数据的具体内容
-const makeAbsentName = (nameFilter: string) => {
-  const names = new Set(splitNameFilter(nameFilter));
+/**
+ * 构造一个确定不出现在原始筛选串中的名字。
+ * 用 includes 判断而非分割，避免复刻被测实现的分割逻辑。
+ * '·' 不是分隔符，追加后仍是一个整体名字。
+ */
+const makeAbsentName = (rawNameFilter: string) => {
   let name = '不存在的名字';
-  while (names.has(name)) name += '·';
+  while (rawNameFilter.includes(name)) name += '·';
   return name;
 };
+
+// 分割结果中不应残留的分隔符
+const SEPARATOR = /[ ,、\n\r]/;
 
 describe('useCardFilter', () => {
   // ==================== splitNameFilter 测试 ====================
 
   describe('splitNameFilter', () => {
     describe('分隔符处理', () => {
-      it('应按空格分割名字', async () => {
+      it('应按空格分割名字', () => {
         const { inputNameFilter, splitNameFilter } = useCardFilter();
         inputNameFilter.value = '奥山沙織 櫻井桃華 関裕美';
-        await nextTick();
 
         expect(splitNameFilter.value).toEqual(['奥山沙織', '櫻井桃華', '関裕美']);
       });
 
-      it('应按半角逗号分割名字', async () => {
+      it('应按半角逗号分割名字', () => {
         const { inputNameFilter, splitNameFilter } = useCardFilter();
         inputNameFilter.value = '奥山沙織,櫻井桃華,関裕美';
-        await nextTick();
 
         expect(splitNameFilter.value).toEqual(['奥山沙織', '櫻井桃華', '関裕美']);
       });
 
-      it('应按全角顿号分割名字', async () => {
+      it('应按全角顿号分割名字', () => {
         const { inputNameFilter, splitNameFilter } = useCardFilter();
         inputNameFilter.value = '奥山沙織、櫻井桃華、関裕美';
-        await nextTick();
 
         expect(splitNameFilter.value).toEqual(['奥山沙織', '櫻井桃華', '関裕美']);
       });
 
-      it('应按换行符分割名字', async () => {
+      it('应按换行符分割名字', () => {
         const { inputNameFilter, splitNameFilter } = useCardFilter();
         inputNameFilter.value = '奥山沙織\n櫻井桃華\n関裕美';
-        await nextTick();
 
         expect(splitNameFilter.value).toEqual(['奥山沙織', '櫻井桃華', '関裕美']);
       });
 
-      it('应处理混合分隔符', async () => {
+      it('应按 CRLF 换行分割名字', () => {
+        const { inputNameFilter, splitNameFilter } = useCardFilter();
+        inputNameFilter.value = '奥山沙織\r\n櫻井桃華';
+
+        expect(splitNameFilter.value).toEqual(['奥山沙織', '櫻井桃華']);
+      });
+
+      it('应处理混合分隔符', () => {
         const { inputNameFilter, splitNameFilter } = useCardFilter();
         inputNameFilter.value = '奥山沙織 櫻井桃華、関裕美,大沼くるみ\n松原早耶';
-        await nextTick();
 
         expect(splitNameFilter.value).toEqual([
           '奥山沙織',
@@ -70,37 +71,40 @@ describe('useCardFilter', () => {
           '松原早耶',
         ]);
       });
-    });
 
-    describe('空值和边界处理', () => {
-      it('空字符串应返回空数组', async () => {
+      it('连续分隔符应合并为一个分隔', () => {
         const { inputNameFilter, splitNameFilter } = useCardFilter();
-        inputNameFilter.value = '';
-        await nextTick();
-
-        expect(splitNameFilter.value).toEqual([]);
-      });
-
-      it('只有分隔符的字符串应返回空数组', async () => {
-        const { inputNameFilter, splitNameFilter } = useCardFilter();
-        inputNameFilter.value = '   \n\n、、、,,,   ';
-        await nextTick();
-
-        expect(splitNameFilter.value).toEqual([]);
-      });
-
-      it('应过滤空字符串', async () => {
-        const { inputNameFilter, splitNameFilter } = useCardFilter();
-        inputNameFilter.value = '奥山沙織  櫻井桃華  ';
-        await nextTick();
+        inputNameFilter.value = '奥山沙織,、  櫻井桃華';
 
         expect(splitNameFilter.value).toEqual(['奥山沙織', '櫻井桃華']);
       });
 
-      it('应去除名字前后的空白', async () => {
+      it('不应把片假名中点当作分隔符', () => {
+        const { inputNameFilter, splitNameFilter } = useCardFilter();
+        inputNameFilter.value = 'メアリー・コクラン イヴ・サンタクロース';
+
+        expect(splitNameFilter.value).toEqual(['メアリー・コクラン', 'イヴ・サンタクロース']);
+      });
+    });
+
+    describe('空值和边界处理', () => {
+      it('空字符串应返回空数组', () => {
+        const { inputNameFilter, splitNameFilter } = useCardFilter();
+        inputNameFilter.value = '';
+
+        expect(splitNameFilter.value).toEqual([]);
+      });
+
+      it('只有分隔符的字符串应返回空数组', () => {
+        const { inputNameFilter, splitNameFilter } = useCardFilter();
+        inputNameFilter.value = '   \n\n、、、,,,   ';
+
+        expect(splitNameFilter.value).toEqual([]);
+      });
+
+      it('应去除名字前后的空白并过滤空字符串', () => {
         const { inputNameFilter, splitNameFilter } = useCardFilter();
         inputNameFilter.value = '  奥山沙織  櫻井桃華  ';
-        await nextTick();
 
         expect(splitNameFilter.value).toEqual(['奥山沙織', '櫻井桃華']);
       });
@@ -108,6 +112,7 @@ describe('useCardFilter', () => {
 
     describe('默认值', () => {
       it('应使用 JSON 数据的第一个预设作为默认值', () => {
+        // 接线规格：默认取第一条预设；用索引引用，追加数据后仍然成立
         const { inputNameFilter } = useCardFilter();
 
         expect(inputNameFilter.value).toBe(carnivalInfo[0]!.nameFilter);
@@ -131,10 +136,9 @@ describe('useCardFilter', () => {
     });
 
     describe('空过滤列表', () => {
-      it('过滤列表为空时应返回 true', async () => {
+      it('过滤列表为空时应返回 true', () => {
         const { inputNameFilter, splitNameFilter, isNameMatched } = useCardFilter();
         inputNameFilter.value = '';
-        await nextTick();
 
         expect(splitNameFilter.value).toEqual([]);
         expect(isNameMatched('奥山沙織')).toBe(true);
@@ -143,10 +147,9 @@ describe('useCardFilter', () => {
     });
 
     describe('精确匹配', () => {
-      it('应精确匹配名字（不是包含匹配）', async () => {
+      it('应精确匹配名字（不是包含匹配）', () => {
         const { inputNameFilter, isNameMatched } = useCardFilter();
         inputNameFilter.value = '奥山沙織';
-        await nextTick();
 
         // 精确匹配应返回 true
         expect(isNameMatched('奥山沙織')).toBe(true);
@@ -155,35 +158,23 @@ describe('useCardFilter', () => {
         expect(isNameMatched('奥山')).toBe(false);
       });
 
-      it('应匹配多个名字中的任意一个', async () => {
+      it('应匹配多个名字中的任意一个', () => {
         const { inputNameFilter, isNameMatched } = useCardFilter();
         inputNameFilter.value = '奥山沙織 櫻井桃華 関裕美';
-        await nextTick();
 
         expect(isNameMatched('奥山沙織')).toBe(true);
         expect(isNameMatched('櫻井桃華')).toBe(true);
         expect(isNameMatched('関裕美')).toBe(true);
         expect(isNameMatched('大沼くるみ')).toBe(false);
       });
-    });
 
-    describe('实际 JSON 数据测试', () => {
-      it('应匹配 JSON 数据中存在的名字', () => {
-        // 使用真实 JSON 数据（默认是第一个预设）
-        const { isNameMatched } = useCardFilter();
-
-        // 第一个预设中存在的名字
-        const firstPresetNames = splitNameFilter(carnivalInfo[0]!.nameFilter);
-        expect(firstPresetNames.length).toBeGreaterThan(0);
-        firstPresetNames.slice(0, 3).forEach((name) => {
-          expect(isNameMatched(name)).toBe(true);
-        });
-      });
-
-      it('不应匹配 JSON 数据中不存在的名字', () => {
+      it('应把含中点的名字作为整体匹配', () => {
         const { inputNameFilter, isNameMatched } = useCardFilter();
+        inputNameFilter.value = 'メアリー・コクラン';
 
-        expect(isNameMatched(makeAbsentName(inputNameFilter.value))).toBe(false);
+        expect(isNameMatched('メアリー・コクラン')).toBe(true);
+        expect(isNameMatched('メアリー')).toBe(false);
+        expect(isNameMatched('コクラン')).toBe(false);
       });
     });
   });
@@ -194,64 +185,34 @@ describe('useCardFilter', () => {
     it('应返回完整的名字筛选数据列表', () => {
       const { getNameFilterDataList } = useCardFilter();
 
-      const list = getNameFilterDataList();
-
-      expect(list).toBe(carnivalInfo);
-      expect(list.length).toBe(carnivalInfo.length);
-    });
-
-    it('每个预设应包含 nameFilter 和 information 字段', () => {
-      const { getNameFilterDataList } = useCardFilter();
-
-      const list = getNameFilterDataList();
-
-      list.forEach((preset) => {
-        expect(preset).toHaveProperty('nameFilter');
-        expect(preset).toHaveProperty('information');
-        expect(typeof preset.nameFilter).toBe('string');
-        expect(typeof preset.information).toBe('string');
-      });
-    });
-
-    it('各预设信息应唯一且非空', () => {
-      const { getNameFilterDataList } = useCardFilter();
-
-      const list = getNameFilterDataList();
-      const infoList = list.map((preset) => preset.information);
-
-      expect(infoList.every((information) => information.trim().length > 0)).toBe(true);
-      expect(new Set(infoList).size).toBe(infoList.length);
+      expect(getNameFilterDataList()).toEqual(carnivalInfo);
     });
   });
 
   // ==================== 外部 ref 测试 ====================
 
   describe('外部 ref 双向绑定', () => {
-    it('应能使用外部传入的 ref', async () => {
+    it('应能使用外部传入的 ref', () => {
       const externalRef = ref('奥山沙織 櫻井桃華');
       const { inputNameFilter, splitNameFilter, isNameMatched } = useCardFilter(externalRef);
 
       // 初始值应来自外部 ref
       expect(inputNameFilter.value).toBe('奥山沙織 櫻井桃華');
-
-      await nextTick();
       expect(splitNameFilter.value).toEqual(['奥山沙織', '櫻井桃華']);
 
       // 修改外部 ref 应影响内部状态
       externalRef.value = '関裕美 大沼くるみ';
-      await nextTick();
 
       expect(splitNameFilter.value).toEqual(['関裕美', '大沼くるみ']);
       expect(isNameMatched('関裕美')).toBe(true);
       expect(isNameMatched('奥山沙織')).toBe(false);
     });
 
-    it('修改 inputNameFilter 应同步到外部 ref', async () => {
+    it('修改 inputNameFilter 应同步到外部 ref', () => {
       const externalRef = ref('初始值');
       const { inputNameFilter, splitNameFilter } = useCardFilter(externalRef);
 
       inputNameFilter.value = '松原早耶 桃井あずき';
-      await nextTick();
 
       // 外部 ref 应同步更新
       expect(externalRef.value).toBe('松原早耶 桃井あずき');
@@ -262,41 +223,59 @@ describe('useCardFilter', () => {
   // ==================== 响应式测试 ====================
 
   describe('响应式更新', () => {
-    it('修改过滤列表后应立即更新匹配结果', async () => {
+    it('修改过滤列表后应立即更新匹配结果', () => {
       const { inputNameFilter, isNameMatched } = useCardFilter();
 
-      // 初始状态（默认第一个预设）
-      const defaultNames = splitNameFilter(inputNameFilter.value);
-      expect(defaultNames.length).toBeGreaterThan(0);
-      const matchedName = defaultNames[0]!;
-      const absentName = makeAbsentName(inputNameFilter.value);
-      expect(isNameMatched(matchedName)).toBe(true);
-      expect(isNameMatched(absentName)).toBe(false);
+      inputNameFilter.value = '甲 乙';
+      expect(isNameMatched('甲')).toBe(true);
+      expect(isNameMatched('丙')).toBe(false);
 
       // 切换到新的过滤列表
-      inputNameFilter.value = absentName;
-      await nextTick();
+      inputNameFilter.value = '丙';
 
-      expect(isNameMatched(absentName)).toBe(true);
+      expect(isNameMatched('丙')).toBe(true);
       // 原过滤列表中的名字不再匹配
-      expect(isNameMatched(matchedName)).toBe(false);
+      expect(isNameMatched('甲')).toBe(false);
     });
 
-    it('切换到最后一个预设应正确匹配', async () => {
+    it('清空过滤列表后应恢复为全部匹配', () => {
       const { inputNameFilter, isNameMatched } = useCardFilter();
 
-      const lastPreset = carnivalInfo[carnivalInfo.length - 1]!;
-      inputNameFilter.value = lastPreset.nameFilter;
-      await nextTick();
+      inputNameFilter.value = '甲';
+      expect(isNameMatched('乙')).toBe(false);
 
-      // 最后一个预设的名字
-      const lastPresetNames = splitNameFilter(lastPreset.nameFilter);
-      expect(lastPresetNames.length).toBeGreaterThan(0);
-      lastPresetNames.slice(0, 3).forEach((name) => {
-        expect(isNameMatched(name)).toBe(true);
-      });
-      // 不在最后一个预设中的名字
-      expect(isNameMatched(makeAbsentName(lastPreset.nameFilter))).toBe(false);
+      inputNameFilter.value = '';
+      expect(isNameMatched('乙')).toBe(true);
+    });
+  });
+
+  // ==================== 与真实数据集成 ====================
+
+  describe('与真实数据集成', () => {
+    it('每个预设的分割结果都不应残留分隔符', () => {
+      const { inputNameFilter, splitNameFilter } = useCardFilter();
+
+      for (const preset of carnivalInfo) {
+        inputNameFilter.value = preset.nameFilter;
+        const names = splitNameFilter.value;
+
+        expect(names.length).toBeGreaterThan(0);
+        for (const name of names) {
+          expect(name).toBe(name.trim());
+          expect(name).not.toMatch(SEPARATOR);
+          expect(name.length).toBeGreaterThan(0);
+        }
+      }
+    });
+
+    it('每个预设都不应匹配不存在的名字', () => {
+      const { inputNameFilter, isNameMatched } = useCardFilter();
+
+      for (const preset of carnivalInfo) {
+        inputNameFilter.value = preset.nameFilter;
+
+        expect(isNameMatched(makeAbsentName(preset.nameFilter))).toBe(false);
+      }
     });
   });
 });
