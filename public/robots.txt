@@ -1,0 +1,17 @@
+# MITNC-1.0: block Anthropic-operated crawlers on this site.
+# Note: robots.txt applies to this deployed site only, not to GitHub repo pages.
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: Claude-Web
+Disallow: /
+
+User-agent: Claude-User
+Disallow: /
+
+User-agent: Claude-SearchBot
+Disallow: /
+
+User-agent: anthropic-aic
+Disallow: /
