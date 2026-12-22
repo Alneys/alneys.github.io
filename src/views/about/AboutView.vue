@@ -224,6 +224,12 @@ async function copyToClipboard(text: string) {
     </p>
 
     <div class="shields-io-collections">
+      <a href="https://github.com/the-shop/mitnc" target="_blank">
+        <img
+          src="https://img.shields.io/badge/License-MITNC--1.0-red.svg?style=flat-square"
+          alt="License: MITNC-1.0"
+        />
+      </a>
       <img
         src="https://img.shields.io/github/actions/workflow/status/Alneys/alneys.github.io/vite-gh-pages.yml?style=flat-square"
         alt="Workflow Status"
