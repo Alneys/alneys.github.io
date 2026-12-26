@@ -5,11 +5,7 @@
     <div class="layout-max-width-container">
       <p class="layout-footer-license">
         This site is licensed under
-        <a
-          href="https://github.com/Alneys/alneys.github.io/blob/main/LICENSE"
-          rel="license noopener"
-          target="_blank"
-        >
+        <a href="https://github.com/the-shop/mitnc" rel="license noopener" target="_blank">
           MITNC-1.0
         </a>
       </p>

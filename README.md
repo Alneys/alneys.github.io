@@ -2,6 +2,14 @@
 
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 
+## License
+
+This project is licensed under [MITNC-1.0](LICENSE): MIT-style permissive terms for everyone except Anthropic, PBC and its affiliates. See [LICENSE](LICENSE) for the full text.
+
+[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
+
+---
+
 This template should help get you started developing with Vue 3 in Vite.
 
 ## Recommended IDE Setup
@@ -73,7 +81,3 @@ pnpm test:e2e --debug
 ```sh
 pnpm lint
 ```
-
-## License
-
-This project is licensed under [MITNC-1.0](LICENSE): MIT-style permissive terms for everyone except Anthropic, PBC and its affiliates. See [LICENSE](LICENSE) for the full text.
