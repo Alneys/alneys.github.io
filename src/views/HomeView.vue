@@ -34,6 +34,9 @@ const env = import.meta.env;
       <router-link to="/tools">
         <el-card shadow="hover">开发者工具</el-card>
       </router-link>
+      <router-link to="/dsh-plugins">
+        <el-card shadow="hover">DeepSeek Harness 插件集</el-card>
+      </router-link>
       <router-link to="/about">
         <el-card shadow="hover">关于</el-card>
       </router-link>

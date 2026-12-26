@@ -195,6 +195,12 @@ async function copyToClipboard(text: string) {
         </a>
       </div>
       <div :key="'badge-dev-6'" class="shields-io-collections">
+        <a href="https://github.com/deepseek-ai/deepseek-harness" target="_blank">
+          <img
+            src="https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white"
+            alt="dsh"
+          />
+        </a>
         <a href="https://opencode.ai" target="_blank">
           <img
             src="https://img.shields.io/badge/OpenCode-000000?style=flat-square&labelColor=222&logo=opencode"
@@ -257,7 +263,6 @@ async function copyToClipboard(text: string) {
           <div class="list-p">
             <ul>
               <li>国际化 / i18n</li>
-              <li>自行开发的网页脚本列表</li>
               <li>常用网站列表</li>
             </ul>
           </div>

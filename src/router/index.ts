@@ -103,6 +103,11 @@ const router = createRouter({
           ],
         },
         {
+          path: '/dsh-plugins',
+          name: 'dsh-plugins',
+          component: () => import('@/views/dsh-plugins/DshPluginsIndex.vue'),
+        },
+        {
           path: '/about',
           name: 'about',
           component: () => import('@/views/about/AboutView.vue'),
